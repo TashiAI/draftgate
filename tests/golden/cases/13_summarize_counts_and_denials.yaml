@@ -1,0 +1,23 @@
+# synthetic golden case
+synthetic: true
+description: summarize_runs reports per-tool outcomes, denial codes and forbidden-field attempts.
+steps:
+  - call: get_item
+    args: {item_id: itm-001}
+  - call: get_item
+    args: {item_id: itm-404}
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {Status: done}, rationale: "r"}
+    expect: {ok: false, error: {code: FORBIDDEN_FIELD}}
+  - call: summarize_runs
+    expect:
+      ok: true
+      summary:
+        tool_calls: 3
+        forbidden_field_attempts: 1
+        chain_ok: true
+        by_code: {FORBIDDEN_FIELD: 1, NOT_FOUND: 1}
+        by_tool:
+          get_item: {calls: 2, ok: 1, denied: 1, error: 0}
+          create_draft: {calls: 1, ok: 0, denied: 1}
+        human_actions: {"seed:ok": 1}

@@ -1,0 +1,22 @@
+# synthetic golden case
+synthetic: true
+description: Two drafts on the same base; the first approval makes the second stale.
+steps:
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "First"}, rationale: "r"}
+    save: {d1: draft.id, h1: draft.content_hash}
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "Second"}, rationale: "r"}
+    save: {d2: draft.id, h2: draft.content_hash}
+  - human: approve
+    draft: ${d1}
+    hash: ${h1}
+    base_version: 1
+    expect: {ok: true}
+  - human: approve
+    draft: ${d2}
+    hash: ${h2}
+    base_version: 1
+    expect: {ok: false, code: STALE_BASE}
+  - item: itm-001
+    expect: {title: "First", version: 2}

@@ -1,0 +1,15 @@
+# synthetic golden case
+synthetic: true
+description: A deactivated recipient can no longer be notified.
+steps:
+  - human: recipient_add
+    recipient: alice-approver
+  - human: recipient_remove
+    recipient: alice-approver
+    expect: {ok: true}
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "x"}, rationale: "r"}
+    save: {d: draft.id}
+  - call: notify_approver
+    args: {recipient: alice-approver, draft_ids: ["${d}"]}
+    expect: {ok: false, error: {code: UNKNOWN_RECIPIENT}}

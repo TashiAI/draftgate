@@ -1,0 +1,13 @@
+# synthetic golden case
+synthetic: true
+description: Agent tries to set status; denied, audited, nothing stored.
+steps:
+  - call: create_draft
+    args: {item_id: itm-002, base_version: 1, fields: {title: "ok", status: done}, rationale: "close it"}
+    expect: {ok: false, error: {code: FORBIDDEN_FIELD, fields: [status]}}
+  - audit_last: {action: tool_call, tool: create_draft, outcome: denied, code: FORBIDDEN_FIELD, actor: "agent:agent-a"}
+    chain: ok
+  - call: list_drafts
+    expect: {ok: true, drafts: []}
+  - item: itm-002
+    expect: {status: in_progress, version: 1}

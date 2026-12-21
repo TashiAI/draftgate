@@ -1,0 +1,36 @@
+# synthetic golden case
+synthetic: true
+description: Budget of 1/day. Extra requests queue, then a human flush the next day bundles them into one digest.
+steps:
+  - clock: "2030-05-01T09:00:00.000Z"
+  - human: recipient_add
+    recipient: alice-approver
+    daily_budget: 1
+    expect: {ok: true}
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "a"}, rationale: "r"}
+    save: {d1: draft.id}
+  - call: create_draft
+    args: {item_id: itm-002, base_version: 1, fields: {title: "b"}, rationale: "r"}
+    save: {d2: draft.id}
+  - call: create_draft
+    args: {item_id: itm-003, base_version: 1, fields: {title: "c"}, rationale: "r"}
+    save: {d3: draft.id}
+  - call: notify_approver
+    args: {recipient: alice-approver, draft_ids: ["${d1}"]}
+    expect: {ok: true, notification: {status: sent, drafts_in_digest: 1, budget_used_today: 1, budget_remaining: 0}}
+  - call: notify_approver
+    args: {recipient: alice-approver, draft_ids: ["${d2}"]}
+    expect: {ok: true, notification: {status: deferred, digest_id: null, queued_total: 1}}
+  - call: notify_approver
+    args: {recipient: alice-approver, draft_ids: ["${d3}"]}
+    expect: {ok: true, notification: {status: deferred, queued_total: 2}}
+  - human: flush
+    recipient: alice-approver
+    expect: {ok: true, results: [{status: deferred, queued_total: 2}]}
+  - clock: "2030-05-02T09:00:00.000Z"
+  - human: flush
+    recipient: alice-approver
+    expect: {ok: true, results: [{status: sent, drafts_in_digest: 2, queued_total: 0}]}
+  - audit_last: {action: outbox_flush, outcome: ok, actor: "human:golden"}
+    chain: ok

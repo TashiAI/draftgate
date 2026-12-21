@@ -1,0 +1,14 @@
+# synthetic golden case
+synthetic: true
+description: Approval with the wrong base version is refused.
+steps:
+  - call: create_draft
+    args: {item_id: itm-003, base_version: 1, fields: {description: "Updated synthetic description"}, rationale: "r"}
+    save: {d: draft.id, h: draft.content_hash}
+  - human: approve
+    draft: ${d}
+    hash: ${h}
+    base_version: 2
+    expect: {ok: false, code: BASE_VERSION_MISMATCH}
+  - item: itm-003
+    expect: {version: 1}

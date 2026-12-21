@@ -1,0 +1,13 @@
+# synthetic golden case
+synthetic: true
+description: Revising a valid draft to add due-date is denied and leaves the draft untouched.
+steps:
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "fine"}, rationale: "r"}
+    save: {d: draft.id, h: draft.content_hash}
+  - call: revise_draft
+    args: {draft_id: "${d}", fields: {title: "fine", due-date: "2031-01-01"}, rationale: "r2"}
+    expect: {ok: false, error: {code: FORBIDDEN_FIELD}}
+  - call: get_draft
+    args: {draft_id: "${d}"}
+    expect: {draft: {content_hash: "${h}", draft_version: 1}}

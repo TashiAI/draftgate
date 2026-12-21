@@ -1,0 +1,13 @@
+# synthetic golden case
+synthetic: true
+description: Only human-allow-listed recipients can be notified.
+steps:
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "x"}, rationale: "r"}
+    save: {d: draft.id}
+  - call: notify_approver
+    args: {recipient: nobody, draft_ids: ["${d}"]}
+    expect: {ok: false, error: {code: UNKNOWN_RECIPIENT}}
+  - call: notify_approver
+    args: {recipient: "../etc", draft_ids: ["${d}"]}
+    expect: {ok: false, error: {code: INVALID_ID}}

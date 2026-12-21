@@ -1,0 +1,17 @@
+# synthetic golden case
+synthetic: true
+description: Human reviewed hash H1; agent revises; approving H1 is refused.
+steps:
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "Reviewed title"}, rationale: "r"}
+    save: {d: draft.id, h1: draft.content_hash}
+  - call: revise_draft
+    args: {draft_id: "${d}", fields: {title: "Swapped title"}, rationale: "r"}
+    expect: {ok: true, draft: {draft_version: 2}}
+  - human: approve
+    draft: ${d}
+    hash: ${h1}
+    base_version: 1
+    expect: {ok: false, code: HASH_MISMATCH}
+  - item: itm-001
+    expect: {title: "Replace the cafeteria coffee machine", version: 1}

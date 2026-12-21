@@ -1,0 +1,21 @@
+# synthetic golden case
+synthetic: true
+description: Rejection records the decision and does not change the item.
+steps:
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {labels: [new-label]}, rationale: "r"}
+    save: {d: draft.id, h: draft.content_hash}
+  - human: reject
+    draft: ${d}
+    reason: "not needed"
+    expect: {ok: true}
+  - call: get_draft
+    args: {draft_id: "${d}"}
+    expect: {draft: {state: rejected}}
+  - human: approve
+    draft: ${d}
+    hash: ${h}
+    base_version: 1
+    expect: {ok: false, code: NOT_PENDING}
+  - item: itm-001
+    expect: {version: 1}

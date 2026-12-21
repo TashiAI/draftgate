@@ -1,0 +1,22 @@
+# synthetic golden case
+synthetic: true
+description: The same draft content is announced once; a revision is announced again.
+steps:
+  - clock: "2030-05-01T09:00:00.000Z"
+  - human: recipient_add
+    recipient: alice-approver
+    daily_budget: 3
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "v1"}, rationale: "r"}
+    save: {d: draft.id}
+  - call: notify_approver
+    args: {recipient: alice-approver, draft_ids: ["${d}"]}
+    expect: {notification: {status: sent}}
+  - call: notify_approver
+    args: {recipient: alice-approver, draft_ids: ["${d}"]}
+    expect: {notification: {status: duplicate, newly_queued: 0, budget_used_today: 1}}
+  - call: revise_draft
+    args: {draft_id: "${d}", fields: {title: "v2"}, rationale: "r"}
+  - call: notify_approver
+    args: {recipient: alice-approver, draft_ids: ["${d}"]}
+    expect: {notification: {status: sent, budget_used_today: 2}}

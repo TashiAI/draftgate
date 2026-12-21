@@ -1,0 +1,32 @@
+{
+  "synthetic": true,
+  "items": [
+    {
+      "id": "itm-001",
+      "title": "Replace the cafeteria coffee machine",
+      "description": "Synthetic fixture item. The machine in the example kitchen is out of service.",
+      "labels": ["facilities", "equipment"],
+      "owner": "owner-alpha",
+      "due_date": "2030-01-15",
+      "status": "open"
+    },
+    {
+      "id": "itm-002",
+      "title": "Draft the quarterly newsletter",
+      "description": "Synthetic fixture item about an imaginary newsletter.",
+      "labels": ["comms"],
+      "owner": "owner-beta",
+      "due_date": "2030-02-01",
+      "status": "in_progress"
+    },
+    {
+      "id": "itm-003",
+      "title": "Archive last year's shared drive",
+      "description": "Synthetic fixture item. No real data is referenced.",
+      "labels": ["ops"],
+      "owner": null,
+      "due_date": null,
+      "status": "blocked"
+    }
+  ]
+}

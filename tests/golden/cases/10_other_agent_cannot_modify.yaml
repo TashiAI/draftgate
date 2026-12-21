@@ -1,0 +1,15 @@
+# synthetic golden case
+synthetic: true
+description: Another agent can read but not revise or withdraw someone else's draft.
+steps:
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "mine"}, rationale: "r"}
+    save: {d: draft.id}
+  - call: withdraw_draft
+    as: agent-b
+    args: {draft_id: "${d}"}
+    expect: {ok: false, error: {code: NOT_OWNER}}
+  - call: get_draft
+    as: agent-b
+    args: {draft_id: "${d}"}
+    expect: {ok: true}

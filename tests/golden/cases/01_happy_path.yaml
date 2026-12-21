@@ -1,0 +1,19 @@
+# synthetic golden case
+synthetic: true
+description: Agent drafts a title+labels change; human approves with the reviewed hash.
+steps:
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "Replace the break-room coffee machine", labels: [equipment, facilities, urgent]}, rationale: "More specific title"}
+    expect: {ok: true, draft: {state: pending, base_version: 1, draft_version: 1, created_by: "agent:agent-a"}}
+    save: {d: draft.id, h: draft.content_hash}
+  - item: itm-001
+    expect: {title: "Replace the cafeteria coffee machine", version: 1}
+  - human: approve
+    draft: ${d}
+    hash: ${h}
+    base_version: 1
+    expect: {ok: true, new_version: 2}
+  - item: itm-001
+    expect: {title: "Replace the break-room coffee machine", labels: [equipment, facilities, urgent], version: 2, owner: owner-alpha, due_date: "2030-01-15", status: open}
+  - audit_last: {action: approve, actor: "human:golden", outcome: ok, draft_id: "${d}"}
+    chain: ok

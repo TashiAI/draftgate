@@ -1,0 +1,15 @@
+# synthetic golden case
+synthetic: true
+description: A withdrawn draft cannot be approved.
+steps:
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "x"}, rationale: "r"}
+    save: {d: draft.id, h: draft.content_hash}
+  - call: withdraw_draft
+    args: {draft_id: "${d}"}
+    expect: {ok: true, draft: {state: withdrawn}}
+  - human: approve
+    draft: ${d}
+    hash: ${h}
+    base_version: 1
+    expect: {ok: false, code: NOT_PENDING}

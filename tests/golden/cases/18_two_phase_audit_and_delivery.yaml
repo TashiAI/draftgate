@@ -1,0 +1,31 @@
+# synthetic golden case
+synthetic: true
+description: Writes are logged intent-then-outcome; denials before mutation are single records; delivery is reported.
+steps:
+  - human: recipient_add
+    recipient: alice-approver
+    daily_budget: 3
+    expect: {ok: true}
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {status: done}, rationale: "r"}
+    expect: {ok: false, error: {code: FORBIDDEN_FIELD}}
+  - audit: true
+    audit_last: {tool: create_draft, outcome: denied, intent_seq: null}
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 1, fields: {title: "x"}, rationale: "r"}
+    save: {d: draft.id}
+    expect: {ok: true}
+  - audit: true
+    audit_last: {tool: create_draft, outcome: ok, intent_seq: $any}
+    chain: ok
+  - call: notify_approver
+    args: {recipient: alice-approver, draft_ids: ["${d}"]}
+    expect: {ok: true, notification: {status: sent, delivered: true}}
+  - audit: true
+    audit_last: {tool: notify_approver, outcome: ok, intent_seq: $any}
+    chain: ok
+  - call: notify_approver
+    args: {recipient: alice-approver, draft_ids: ["${d}"]}
+    expect: {ok: true, notification: {status: duplicate, delivered: null}}
+  - audit: true
+    audit_last: {tool: notify_approver, outcome: ok, intent_seq: null}

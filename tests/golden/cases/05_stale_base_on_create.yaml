@@ -1,0 +1,7 @@
+# synthetic golden case
+synthetic: true
+description: Drafting against an out-of-date item version is refused.
+steps:
+  - call: create_draft
+    args: {item_id: itm-001, base_version: 3, fields: {title: "x"}, rationale: "r"}
+    expect: {ok: false, error: {code: STALE_BASE}}

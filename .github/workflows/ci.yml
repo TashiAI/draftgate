@@ -1,0 +1,113 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Lint (ruff)
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Types (mypy)
+        run: mypy
+
+      - name: Unit tests
+        run: pytest tests/unit
+
+      - name: Adversarial tests
+        run: pytest tests/adversarial -m adversarial
+
+      - name: YAML golden evals
+        run: pytest tests/golden -m golden
+
+      - name: End-to-end transports (stdio + streamable-http)
+        run: pytest tests/e2e -m e2e
+
+      - name: Audit chain check (chain + external pin + no unresolved intents)
+        run: |
+          draftgate audit-verify fixtures/audit/golden.jsonl --pin fixtures/audit/golden.pin --strict
+          python scripts/make_golden_audit.py
+          git diff --exit-code fixtures/audit
+
+      - name: Public-safety check
+        # Private project names are never stored in the repo. Optionally supply them as a repo
+        # secret (one regex per line); without it only the generic rules run in CI.
+        env:
+          DRAFTGATE_PRIVATE_TERMS: ${{ secrets.DRAFTGATE_PRIVATE_TERMS }}
+        run: python scripts/check_public_safety.py
+
+  mutation:
+    # Security-critical invariants must be protected by tests: every mutation must be killed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Mutation spot-checks
+        run: python scripts/mutation_check.py
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: pip-audit (installed dependency set)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]" pip-audit
+          pip-audit --skip-editable
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks (full history)
+        run: |
+          curl -sSfL -o gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz
+          echo "5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+          ./gitleaks detect --source . --redact --verbose
